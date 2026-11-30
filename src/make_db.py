@@ -40,6 +40,11 @@ CREATE TABLE PODTL (
   PDSTS TEXT NOT NULL,
   PRIMARY KEY (PDPON, PDLINE)
 );
+CREATE TABLE PORCPT (
+  PRPON TEXT NOT NULL, PRLINE INTEGER NOT NULL, PRSEQ INTEGER NOT NULL,
+  PRDATE INTEGER NOT NULL, PRQTY INTEGER NOT NULL,
+  PRIMARY KEY (PRPON, PRLINE, PRSEQ)
+);
 """
 
 WAREHOUSES = ["W01", "W02"]
@@ -124,9 +129,27 @@ def build(path):
             qrcv = {"O": 0, "P": qord // 2, "R": qord, "X": 0}[lsts]
             db.execute("INSERT INTO PODTL VALUES (?,?,?,?,?,?,?)",
                        (pon, ln, item, qord, qrcv, ymd(due), lsts))
+    add_receipts(db)
     db.commit()
     db.close()
     return path
+
+
+def add_receipts(db):
+    """Write receipt rows that sum to PDQRCV. Uses its own seed so the
+    earlier tables stay identical to the first release."""
+    rnd = random.Random(43)
+    lines = db.execute("SELECT PDPON, PDLINE, PDQRCV, PDDUE FROM PODTL "
+                       "WHERE PDQRCV > 0 ORDER BY PDPON, PDLINE").fetchall()
+    for pon, ln, qrcv, due in lines:
+        due_d = date(due // 10000, due // 100 % 100, due % 100)
+        # Split about a third of the lines into two deliveries.
+        parts = [qrcv] if rnd.random() < 0.65 else [qrcv // 2, qrcv - qrcv // 2]
+        days = sorted(rnd.randint(-6, 14) for _ in parts)  # dates rise with seq
+        for seq, (qty, off) in enumerate(zip(parts, days), 1):
+            when = due_d + timedelta(days=off)
+            db.execute("INSERT INTO PORCPT VALUES (?,?,?,?,?)",
+                       (pon, ln, seq, ymd(when), qty))
 
 
 if __name__ == "__main__":

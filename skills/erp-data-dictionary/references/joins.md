@@ -7,9 +7,11 @@
 | INVBAL | ITMMST | IBITEM = IMITEM | many to one |
 | PODTL | POHDR | PDPON = PHPON | many to one |
 | PODTL | ITMMST | PDITEM = IMITEM | many to one |
+| PORCPT | POHDR | PRPON = PHPON | many to one |
 | ORDDTL | INVBAL | ODITEM = IBITEM | many to many through the item |
 | ORDDTL | PODTL | ODITEM = PDITEM | many to many through the item |
 
+PORCPT also joins to PODTL on both PRPON = PDPON and PRLINE = PDLINE.
 There is no direct key between an order line and a purchase order line.
 Both link only through the item.
 

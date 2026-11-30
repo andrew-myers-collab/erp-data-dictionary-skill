@@ -1,0 +1,164 @@
+{
+ "questions": [
+  {
+   "id": "Q01",
+   "question": "How many items have status Active?",
+   "ordered": false,
+   "expected": [
+    [
+     24
+    ]
+   ]
+  },
+  {
+   "id": "Q02",
+   "question": "How many open standard sales orders are there? Quotes are not orders.",
+   "ordered": false,
+   "expected": [
+    [
+     34
+    ]
+   ]
+  },
+  {
+   "id": "Q03",
+   "question": "What is the available quantity of item DEMO-1003 across all warehouses?",
+   "ordered": false,
+   "expected": [
+    [
+     15
+    ]
+   ]
+  },
+  {
+   "id": "Q04",
+   "question": "As of 20260315, how many order lines are open backorders? Use the backorder definition in the open-backorder-report skill.",
+   "ordered": false,
+   "expected": [
+    [
+     53
+    ]
+   ]
+  },
+  {
+   "id": "Q05",
+   "question": "As of 20260315, what is the total open quantity on those backorder lines?",
+   "ordered": false,
+   "expected": [
+    [
+     1809
+    ]
+   ]
+  },
+  {
+   "id": "Q06",
+   "question": "As of 20260315, what is the total open value of those backorder lines, in cents?",
+   "ordered": false,
+   "expected": [
+    [
+     11129069
+    ]
+   ]
+  },
+  {
+   "id": "Q07",
+   "question": "How many sales orders are on hold?",
+   "ordered": false,
+   "expected": [
+    [
+     9
+    ]
+   ]
+  },
+  {
+   "id": "Q08",
+   "question": "How many units are on quality hold across all warehouses?",
+   "ordered": false,
+   "expected": [
+    [
+     5
+    ]
+   ]
+  },
+  {
+   "id": "Q09",
+   "question": "Which item has the highest standard cost? Return the item and its cost in cents.",
+   "ordered": false,
+   "expected": [
+    [
+     "DEMO-1009",
+     8429
+    ]
+   ]
+  },
+  {
+   "id": "Q10",
+   "question": "How many different vendors have at least one open purchase order (header status Open)?",
+   "ordered": false,
+   "expected": [
+    [
+     4
+    ]
+   ]
+  },
+  {
+   "id": "Q11",
+   "question": "What is the total inbound quantity on open purchase orders? Count only open headers and open or partial lines.",
+   "ordered": false,
+   "expected": [
+    [
+     1200
+    ]
+   ]
+  },
+  {
+   "id": "Q12",
+   "question": "How many order lines still show status Open, Partial or Backordered although their order header is Closed or Cancelled?",
+   "ordered": false,
+   "expected": [
+    [
+     29
+    ]
+   ]
+  },
+  {
+   "id": "Q13",
+   "question": "How many items have no inventory balance row in any warehouse?",
+   "ordered": false,
+   "expected": [
+    [
+     8
+    ]
+   ]
+  },
+  {
+   "id": "Q14",
+   "question": "As of 20260430, how many purchase order lines were received in full on or before their due date? Use delivery dates in PORCPT. Skip cancelled lines.",
+   "ordered": false,
+   "expected": [
+    [
+     3
+    ]
+   ]
+  },
+  {
+   "id": "Q15",
+   "question": "List the three items with the largest open quantity on open standard orders, ignoring request dates. Return item and open quantity, largest first.",
+   "ordered": true,
+   "expected": [
+    [
+     "DEMO-1013",
+     235
+    ],
+    [
+     "DEMO-1012",
+     163
+    ],
+    [
+     "DEMO-1007",
+     154
+    ]
+   ]
+  }
+ ]
+}

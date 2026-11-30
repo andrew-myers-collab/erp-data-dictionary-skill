@@ -1,6 +1,6 @@
 ---
 name: erp-data-dictionary
-description: Data dictionary for the synthetic legacy ERP SQLite database (orders, order lines, items, inventory, purchase orders). Use before writing any query against tables ORDHDR, ORDDTL, ITMMST, INVBAL, POHDR or PODTL, or when a column or status code such as OHSTS, ODSTS, ODQBO or IBQHLD needs a meaning.
+description: Data dictionary for the synthetic legacy ERP SQLite database (orders, order lines, items, inventory, purchase orders). Use before writing any query against tables ORDHDR, ORDDTL, ITMMST, INVBAL, POHDR, PODTL or PORCPT, or when a column or status code such as OHSTS, ODSTS, ODQBO or IBQHLD needs a meaning.
 ---
 
 # ERP data dictionary
@@ -27,6 +27,7 @@ what a column or code means. If it is not in these files, say so and ask.
 | ORDDTL | sales order line | OD |
 | POHDR | purchase order | PH |
 | PODTL | purchase order line | PD |
+| PORCPT | purchase order delivery | PR |
 
 ## Conventions
 
@@ -38,6 +39,8 @@ what a column or code means. If it is not in these files, say so and ask.
 ## Task skills
 
 - `open-backorder-report`: list open backordered order lines and reconcile the totals.
+- `inventory-availability`: on hand, allocated, hold and available stock per item, with inbound purchase orders.
+- `po-on-time-receipt`: on-time receipt rate per vendor from PORCPT delivery dates.
 
 The test suite (`tests/test_dictionary.py`) compares these files to the real schema.
 Run it after any schema change.

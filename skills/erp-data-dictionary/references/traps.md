@@ -21,3 +21,6 @@
 11. **Money is cents.** Sum cents as integers. Divide once, at print.
 12. **Units differ.** BX items count boxes. Do not add EA and BX quantities as one total.
 13. **No customer or vendor tables.** OHCUST and PHVEND are bare codes. Do not invent names.
+14. **PDQRCV has no date.** Receipt dates live only in PORCPT. A line is on time when
+    the received quantity reaches PDQORD on or before PDDUE. Sum PRQTY by date; do not
+    use the PDSTS code or the last delivery alone.

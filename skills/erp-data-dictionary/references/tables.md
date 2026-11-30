@@ -80,3 +80,16 @@ Purchase order line. Primary key is PDPON plus PDLINE.
 | PDQRCV | INTEGER | Quantity received to date. |
 | PDDUE | INTEGER | Vendor due date, YYYYMMDD. |
 | PDSTS | TEXT | Purchase order line status. See codes. |
+
+## PORCPT
+
+Purchase order receipt. One row per delivery against a purchase order line.
+A line can have several deliveries. Primary key is PRPON plus PRLINE plus PRSEQ.
+
+| Column | Type | Meaning |
+|---|---|---|
+| PRPON | TEXT | Purchase order number. Joins to POHDR.PHPON. |
+| PRLINE | INTEGER | Purchase order line number. With PRPON it joins to PODTL. |
+| PRSEQ | INTEGER | Delivery sequence within the line. Starts at 1. |
+| PRDATE | INTEGER | Date the delivery arrived, YYYYMMDD. |
+| PRQTY | INTEGER | Quantity in this delivery. |

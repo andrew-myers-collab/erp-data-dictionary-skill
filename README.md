@@ -17,7 +17,7 @@ py -3 -m unittest discover -s tests            # run the tests
 ```
 
 The demo builds a synthetic SQLite database, then runs the open backorder
-report and its reconciliation checks.
+report, the drift linter, two more task skills and the evaluation runner.
 
 ## Sample output
 
@@ -38,11 +38,106 @@ Reconciliation:
 
 ## Layout
 
-- `src/make_db.py`: builds the synthetic database (6 tables, fixed random seed).
+- `src/make_db.py`: builds the synthetic database (7 tables, fixed random seed).
+- `src/schema_util.py`: shared schema reader and dictionary parser.
+- `src/drift_lint.py`: drift linter CLI.
+- `src/gen_dictionary.py`: dictionary skeleton generator.
+- `src/make_erd.py`: Mermaid diagram generator. Output is `docs/erd.md`.
 - `skills/erp-data-dictionary/`: the dictionary skill. `SKILL.md` plus `references/` (tables, codes, joins, traps).
-- `skills/open-backorder-report/`: task skill and its script `scripts/backorder_report.py`.
-- `tests/test_dictionary.py`: compares the dictionary to `PRAGMA table_info` and the data.
+- `skills/open-backorder-report/`, `skills/inventory-availability/`, `skills/po-on-time-receipt/`: task skills, each with a `scripts/` report.
+- `evals/`: 15 questions with expected rows, `run_evals.py`, reference and naive answer files.
+- `tests/`: `test_dictionary.py` (dictionary vs schema, backorder report) and `test_features.py` (everything below).
 - `demo.py`: one-command demo.
+
+## Drift linter
+
+Compares the dictionary with any SQLite file. It opens the file read-only.
+
+```
+py -3 src/drift_lint.py data/erp_demo.db [--refs DIR] [--json]
+```
+
+It reports missing tables, columns and codes (documented, not in the database),
+extra ones (in the database, not documented), changed types, changed column
+order, status-like columns with no code section, and TODO meanings (warning).
+Exit code: 0 clean, 1 drift, 2 bad input. Sample, after an extra column, a
+dropped table and a new status value:
+
+```
+  [ERROR] MISSING_TABLE              PORCPT                 documented but not in the database
+  [ERROR] EXTRA_COLUMN               ITMMST.IMNEW           in the table (TEXT) but not documented
+  [ERROR] EXTRA_CODE                 ORDHDR.OHSTS=Z         used in the data but not documented
+3 error(s), 0 warning(s)
+```
+
+Code checks compare the dictionary to the distinct values in the data. A code
+that is documented but unused is an error, to match the existing tests. A
+changed code meaning cannot be seen in the data, so the linter does not report it.
+
+## Dictionary generator
+
+```
+py -3 src/gen_dictionary.py my.db out_dir [--force]
+```
+
+Writes `tables.md`, `codes.md` and `joins.md` in the same strict format the
+tests parse. Every meaning is `TODO`. Code sections cover columns whose name
+ends in STS, TYP or UOM (after the table prefix) and list the values in the
+data. Joins come from declared foreign keys, or are inferred: a column name
+minus its table prefix equals a single-column primary key name minus its
+prefix. Check inferred joins and cardinality by hand. The generator refuses to
+overwrite files without `--force`. The linter reports each TODO as a warning,
+so unfinished meanings stay visible. A test generates a skeleton from the demo
+database and checks that it matches the hand-written structure.
+
+## Task skills
+
+| Skill | Script | Checks |
+|---|---|---|
+| `open-backorder-report` | `backorder_report.py` | 6 |
+| `inventory-availability` | `availability_report.py` | 7 |
+| `po-on-time-receipt` | `on_time_report.py` | 6 |
+
+`po-on-time-receipt` needed delivery dates. The original schema had none, so
+this release adds one table, `PORCPT` (one row per delivery). Existing tables
+and the backorder report output did not change. Sample:
+
+```
+PO on-time receipt | as-of 20260430 | source erp_demo.db
+VENDOR   LINES  ON TIME  LATE OPEN LATE  ON-TIME %
+VEND01       6        1     2         3      16.7%
+...
+TOTAL       25        3     6        16      12.0%
+```
+
+A line is on time when the running delivery total reaches the ordered quantity
+on or before the due date. It is a line rate, not a quantity rate.
+
+## Evaluation set
+
+`evals/questions.json` holds 15 business questions with expected result rows.
+Some target known traps (quotes, closed headers with open lines, split
+warehouse rows, ODQBO, PO receipt dates). An answer file maps question ids to
+one SELECT each.
+
+```
+py -3 evals/run_evals.py data/erp_demo.db evals/reference_answers.json   # 15/15
+py -3 evals/run_evals.py data/erp_demo.db evals/naive_answers.json       # 9/15
+```
+
+The runner opens the database read-only, rejects anything that is not one
+SELECT, compares numbers by value and ignores row order unless a question is
+marked ordered. A missing or failing answer scores zero. The expected rows
+were computed once from the reference SQL. Q04 to Q06 and Q14 also match the
+report scripts, and a test checks that.
+
+## Entity relationship diagram
+
+`docs/erd.md` holds a Mermaid `erDiagram` generated from the schema
+(`py -3 src/make_erd.py data/erp_demo.db`). GitHub renders it. Keys come from
+`PRAGMA table_info`. Relationships come from declared foreign keys or the same
+name inference as the generator. A test fails if the file is out of date or
+differs from the joins in `joins.md`.
 
 ## Design notes
 
@@ -57,6 +152,8 @@ Reconciliation:
   for duplicate lines, and gives every order line row exactly one include or
   exclude reason. Money stays in integer cents.
 - The skill tells the model to stop and not report figures when a check fails.
+- Every task skill uses the same pattern: pre-sum the many side, reconcile against
+  a second query written a different way, give every source row one reason, stop on FAIL.
 
 ## Limits
 
@@ -67,6 +164,13 @@ Reconciliation:
 - The fill flag compares each line alone to item stock. It does not allocate
   stock across lines.
 - The as-of date defaults to a fixed value so the demo output is repeatable.
+- Join inference works only for legacy names with a shared table prefix and
+  single-column keys. Composite keys (PORCPT to PODTL) are not inferred.
+- The linter checks structure and codes, not meanings. It cannot see a code whose
+  meaning changed.
+- The eval questions are small and test SQL results only. They do not test
+  whether a model loads the skill. Expected rows come from this repo's seeded
+  data, so a Python version that changes `random` output would need new values.
 - Skill loading (the name and description trigger) was not tested in a live
   Claude session. Only the frontmatter format is checked.
 
