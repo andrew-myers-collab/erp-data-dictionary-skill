@@ -1,5 +1,7 @@
 # ERP data dictionary skill
 
+[![ci](https://github.com/andrew-myers-collab/erp-data-dictionary-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/andrew-myers-collab/erp-data-dictionary-skill/actions/workflows/ci.yml)
+
 AI models guess when they query a legacy ERP with names like `ODQBO` and
 status codes like `H`. They join across warehouses, count quotes as orders and
 report wrong totals. This repo shows a fix: a data dictionary packaged as a
