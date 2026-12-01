@@ -23,7 +23,8 @@ A backorder line meets all of these:
 py -3 skills/open-backorder-report/scripts/backorder_report.py data/erp_demo.db --as-of 20260315
 ```
 
-Add `--csv out.csv` to save the rows. Build the database first with
+Add `--csv out.csv` to save the rows. Add `--allocate` when several lines compete
+for the same stock (see Allocation). Build the database first with
 `py -3 src/make_db.py`.
 
 ## Output
@@ -33,10 +34,20 @@ value, available stock, inbound PO quantity, next PO due date and a fill flag
 (YES, PART, NO). Then totals, a tally of every order line row by include or
 exclude reason, and six reconciliation checks.
 
+## Allocation
+
+`--allocate` adds an `ALLOC` column after `FILL`. It orders the open lines by due
+date, order number and line number, then gives each item's available stock to
+them in that order. `YES` means the open quantity fits what is left. `PART` means
+some stock is left but not enough. `NO` means none is left. Use `ALLOC`, not
+`FILL`, to say which lines can ship. Two more checks run; stop if either shows
+FAIL. Default output does not change without the flag.
+
 ## Rules
 
 - Report the as-of date and the filters in the answer.
 - If any check shows FAIL (exit code 1), do not report the figures. Find the cause first.
 - The fill flag compares each line alone to item availability. Lines for the same
-  item share stock, so treat YES as an upper bound.
+  item share stock, so treat YES as an upper bound. Use `--allocate` for a
+  shared-stock answer.
 - Do not add EA and BX quantities into one total in prose.

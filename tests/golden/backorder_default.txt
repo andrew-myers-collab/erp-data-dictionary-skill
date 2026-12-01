@@ -1,0 +1,76 @@
+Open backorder report | as-of 20260315 | source erp_demo.db
+ORDER     LN ITEM      ST DUE        OPEN      VALUE  AVAIL  INBND NEXT PO   FILL
+SO000012   3 DEMO-1023 B  20260112     50   5,373.50    140      0 -         YES
+SO000007   2 DEMO-1018 O  20260119      5     257.35     50    100 20260322  YES
+SO000034   2 DEMO-1016 O  20260122     24   2,376.72      0     50 20260419  NO
+SO000012   2 DEMO-1029 O  20260124    100   1,804.00      0      0 -         NO
+SO000004   5 DEMO-1030 P  20260125      3     163.08      0      0 -         NO
+SO000039   1 DEMO-1015 O  20260129     50   1,935.00      0      0 -         NO
+SO000004   1 DEMO-1020 P  20260130      3     267.69     10    100 20260218  YES
+SO000016   1 DEMO-1018 P  20260131      5     257.35     50    100 20260322  YES
+SO000051   1 DEMO-1017 O  20260131     24   1,579.68      0      0 -         NO
+SO000058   2 DEMO-1012 P  20260201     50   4,916.00      0    275 20260310  NO
+SO000013   4 DEMO-1013 P  20260202     50   5,256.00    145      0 -         YES
+SO000018   2 DEMO-1003 O  20260203     10     532.90     15    100 20260326  YES
+SO000048   4 DEMO-1001 O  20260206     50   1,381.50      0     50 20260424  NO
+SO000022   4 DEMO-1007 O  20260208      5      44.65     10      0 -         YES
+SO000032   2 DEMO-1019 O  20260209      5     127.65    140      0 -         YES
+SO000057   1 DEMO-1012 O  20260210     10     983.20      0    275 20260310  NO
+SO000048   3 DEMO-1013 B  20260211     80   8,409.60    145      0 -         YES
+SO000004   4 DEMO-1013 P  20260213      5     525.60    145      0 -         YES
+SO000012   1 DEMO-1014 O  20260213    100   6,589.00      0    275 20260228  NO
+SO000013   3 DEMO-1014 B  20260213     40   2,635.60      0    275 20260228  NO
+SO000028   3 DEMO-1015 O  20260213     24     928.80      0      0 -         NO
+SO000051   5 DEMO-1026 O  20260213    100   6,934.00    145      0 -         YES
+SO000004   3 DEMO-1009 O  20260214     10   1,180.00    140      0 -         YES
+SO000028   4 DEMO-1004 O  20260214     10     256.00      5     50 20260218  PART
+SO000058   4 DEMO-1030 P  20260214     50   2,718.00      0      0 -         NO
+SO000028   2 DEMO-1024 P  20260215     50   1,536.50      0      0 -         NO
+SO000028   1 DEMO-1018 P  20260216     50   2,573.50     50    100 20260322  YES
+SO000047   1 DEMO-1022 O  20260216     10     627.60    150      0 -         YES
+SO000052   2 DEMO-1012 P  20260218      3     294.96      0    275 20260310  NO
+SO000048   2 DEMO-1007 O  20260219     50     446.50     10      0 -         PART
+SO000013   2 DEMO-1011 B  20260220     50   2,384.50    150      0 -         YES
+SO000047   3 DEMO-1019 P  20260220      5     127.65    140      0 -         YES
+SO000013   1 DEMO-1011 B  20260221      4     190.76    150      0 -         YES
+SO000022   2 DEMO-1018 O  20260221      5     257.35     50    100 20260322  YES
+SO000047   2 DEMO-1020 P  20260221     25   2,230.75     10    100 20260218  PART
+SO000013   5 DEMO-1007 P  20260222     25     223.25     10      0 -         PART
+SO000037   1 DEMO-1009 O  20260222      5     590.00    140      0 -         YES
+SO000032   1 DEMO-1004 P  20260225      3      76.80      5     50 20260218  YES
+SO000058   1 DEMO-1004 P  20260225      3      76.80      5     50 20260218  YES
+SO000021   1 DEMO-1009 O  20260226     50   5,900.00    140      0 -         YES
+SO000032   4 DEMO-1004 B  20260226    100   2,560.00      5     50 20260218  PART
+SO000039   2 DEMO-1012 B  20260226    100   9,832.00      0    275 20260310  NO
+SO000039   4 DEMO-1010 O  20260226     50     408.50     50      0 -         YES
+SO000003   1 DEMO-1002 B  20260227      5     325.90      0      0 -         NO
+SO000004   2 DEMO-1019 P  20260227     50   1,276.50    140      0 -         YES
+SO000022   1 DEMO-1009 O  20260301      5     590.00    140      0 -         YES
+SO000039   3 DEMO-1007 O  20260302     24     214.32     10      0 -         PART
+SO000042   3 DEMO-1018 P  20260307     50   2,573.50     50    100 20260322  YES
+SO000026   5 DEMO-1016 P  20260308     12   1,188.36      0     50 20260419  NO
+SO000035   1 DEMO-1030 P  20260308     12     652.32      0      0 -         NO
+SO000020   5 DEMO-1013 O  20260312    100  10,512.00    145      0 -         YES
+SO000042   2 DEMO-1015 P  20260313     50   1,935.00      0      0 -         NO
+SO000026   2 DEMO-1027 P  20260314     50   4,252.50      0      0 -         NO
+
+Totals: 53 lines, open qty 1809, open value 111,290.69
+
+Excluded or included, all ORDDTL rows:
+  INCLUDED                       53
+  header is a quote              13
+  header status C                37
+  header status H                27
+  header status X                 8
+  line status C                  13
+  line status S                  25
+  not yet due                    16
+  TOTAL                         192
+
+Reconciliation:
+  [PASS] row count vs independent count: 53 vs 53
+  [PASS] no duplicate order lines: 53 vs 53
+  [PASS] open qty total: 1809 vs 1809
+  [PASS] open value total (cents): 11129069 vs 11129069
+  [PASS] every ORDDTL row accounted for: 192 vs 192
+  [PASS] included rows in exclusion tally: 53 vs 53

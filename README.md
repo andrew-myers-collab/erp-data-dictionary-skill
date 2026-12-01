@@ -45,10 +45,12 @@ Reconciliation:
 - `src/drift_lint.py`: drift linter CLI.
 - `src/gen_dictionary.py`: dictionary skeleton generator.
 - `src/make_erd.py`: Mermaid diagram generator. Output is `docs/erd.md`.
+- `tests/test_round1.py`: tests for composite joins, `--allocate`, the baseline check and the meaning checks.
+- `tests/golden/`: saved default backorder output, to prove the default did not change.
 - `skills/erp-data-dictionary/`: the dictionary skill. `SKILL.md` plus `references/` (tables, codes, joins, traps).
 - `skills/open-backorder-report/`, `skills/inventory-availability/`, `skills/po-on-time-receipt/`: task skills, each with a `scripts/` report.
 - `evals/`: 15 questions with expected rows, `run_evals.py`, reference and naive answer files.
-- `tests/`: `test_dictionary.py` (dictionary vs schema, backorder report) and `test_features.py` (everything below).
+- `tests/`: `test_dictionary.py` (dictionary vs schema, backorder report), `test_features.py` (linter, generator, ERD, task skills, evals) and `test_round1.py` (see below).
 - `demo.py`: one-command demo.
 
 ## Drift linter
@@ -56,7 +58,7 @@ Reconciliation:
 Compares the dictionary with any SQLite file. It opens the file read-only.
 
 ```
-py -3 src/drift_lint.py data/erp_demo.db [--refs DIR] [--json]
+py -3 src/drift_lint.py data/erp_demo.db [--refs DIR] [--json] [--write-baseline FILE | --baseline FILE]
 ```
 
 It reports missing tables, columns and codes (documented, not in the database),
@@ -73,8 +75,25 @@ dropped table and a new status value:
 ```
 
 Code checks compare the dictionary to the distinct values in the data. A code
-that is documented but unused is an error, to match the existing tests. A
-changed code meaning cannot be seen in the data, so the linter does not report it.
+that is documented but unused is an error, to match the existing tests.
+
+Two meaning checks are warnings and never change the exit code. `WEAK_MEANING`
+flags a meaning with fewer than 3 words, a meaning equal to the column name, or
+`TBD`, `n/a` or `-`. `DUP_MEANING` flags two columns of one table with the same
+meaning text. They are a heuristic: a long meaning can still be wrong.
+
+A changed code meaning is not visible in a single snapshot. A baseline gives a
+hint. `--write-baseline FILE` saves, for each status, type or unit code, its
+share of the rows and the min and max of one date or quantity column (the first
+date column, else the first quantity column, else the first integer column).
+`--baseline FILE` compares later data with it. `CODE_MOVED` (warning) fires when
+a share moves more than 25 points, or the range leaves the saved range. The
+message says it is a hint, not proof. A missing or bad baseline file exits 2.
+
+```
+py -3 src/drift_lint.py data/erp_demo.db --write-baseline base.json
+py -3 src/drift_lint.py data/erp_demo.db --baseline base.json
+```
 
 ## Dictionary generator
 
@@ -87,7 +106,11 @@ tests parse. Every meaning is `TODO`. Code sections cover columns whose name
 ends in STS, TYP or UOM (after the table prefix) and list the values in the
 data. Joins come from declared foreign keys, or are inferred: a column name
 minus its table prefix equals a single-column primary key name minus its
-prefix. Check inferred joins and cardinality by hand. The generator refuses to
+prefix. A table with a composite primary key also gets an inferred join when
+another table holds a column for every key column (same name minus prefix, same
+type). It is written `PRPON+PRLINE = PDPON+PDLINE (inferred)` with cardinality
+`many:1`, and the ERD draws it as a dotted line. Partial overlap is not a join.
+Check inferred joins and cardinality by hand. The generator refuses to
 overwrite files without `--force`. The linter reports each TODO as a warning,
 so unfinished meanings stay visible. A test generates a skeleton from the demo
 database and checks that it matches the hand-written structure.
@@ -96,7 +119,7 @@ database and checks that it matches the hand-written structure.
 
 | Skill | Script | Checks |
 |---|---|---|
-| `open-backorder-report` | `backorder_report.py` | 6 |
+| `open-backorder-report` | `backorder_report.py` | 6 (8 with `--allocate`) |
 | `inventory-availability` | `availability_report.py` | 7 |
 | `po-on-time-receipt` | `on_time_report.py` | 6 |
 
@@ -114,6 +137,19 @@ TOTAL       25        3     6        16      12.0%
 
 A line is on time when the running delivery total reaches the ordered quantity
 on or before the due date. It is a line rate, not a quantity rate.
+
+`backorder_report.py --allocate` adds an `ALLOC` column. The plain `FILL` flag
+compares each line alone to item stock, so two lines can both show `YES` for the
+same stock. `--allocate` sorts the open lines by due date, order number and line
+number, and gives each item's available stock to them in that order. A line is
+`YES` when its open quantity fits what is left, `PART` when some stock is left,
+else `NO`. It uses whole numbers. Two extra checks confirm no item is allocated
+above its stock and the allocated total equals the sum of min(stock, demand) per
+item. Without the flag the output is byte-identical to before.
+
+```
+py -3 skills/open-backorder-report/scripts/backorder_report.py data/erp_demo.db --allocate
+```
 
 ## Evaluation set
 
@@ -163,13 +199,16 @@ differs from the joins in `joins.md`.
   pattern scales by splitting `tables.md` per subject area.
 - Dictionary tests check structure, not whether the meanings are right. A person
   must write and review the meanings.
-- The fill flag compares each line alone to item stock. It does not allocate
-  stock across lines.
+- Allocation covers stock only. It ignores inbound purchase orders, warehouses
+  and customer priority. Without `--allocate` the fill flag still compares each
+  line alone to item stock.
 - The as-of date defaults to a fixed value so the demo output is repeatable.
-- Join inference works only for legacy names with a shared table prefix and
-  single-column keys. Composite keys (PORCPT to PODTL) are not inferred.
-- The linter checks structure and codes, not meanings. It cannot see a code whose
-  meaning changed.
+- Join inference works only for legacy names with a shared table prefix. A
+  composite join needs every key column in the child table, with matching names
+  and types. Declared composite foreign keys are not read as one join.
+- The linter checks structure and codes. The meaning checks catch only short,
+  placeholder or duplicate text. `CODE_MOVED` is a hint from shares and ranges,
+  not proof that a meaning changed, and it needs a saved baseline.
 - The eval questions are small and test SQL results only. They do not test
   whether a model loads the skill. Expected rows come from this repo's seeded
   data, so a Python version that changes `random` output would need new values.
