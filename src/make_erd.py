@@ -21,8 +21,10 @@ def build(db):
         for c in cols:
             lines.append(f"        {c['type'] or 'ANY'} {c['name']}" + (" PK" if c["pk"] else ""))
         lines.append("    }")
-    for child, parent, cc, pc, _src in su.find_relations(db, schema):
-        lines.append(f'    {child} }}o--|| {parent} : "{cc} = {pc}"')
+    for child, parent, cc, pc, _src in su.infer_joins(db, schema):
+        # A dotted line marks a composite join. Mermaid draws it as non-identifying.
+        link = "}o--||" if len(cc) == 1 else "}o..||"
+        lines.append(f'    {child} {link} {parent} : "{su.join_text(cc, pc)}"')
     return "\n".join(lines)
 
 

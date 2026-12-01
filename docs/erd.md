@@ -66,4 +66,5 @@ erDiagram
     PODTL }o--|| POHDR : "PDPON = PHPON"
     PODTL }o--|| ITMMST : "PDITEM = IMITEM"
     PORCPT }o--|| POHDR : "PRPON = PHPON"
+    PORCPT }o..|| PODTL : "PRPON+PRLINE = PDPON+PDLINE"
 ```

@@ -65,6 +65,42 @@ def find_relations(db, schema):
     return rels
 
 
+def infer_joins(db, schema=None):
+    """Return every join as (child, parent, child_cols, parent_cols, source).
+
+    The column lists are tuples. Single-column joins come from find_relations
+    and keep their order. Composite joins follow, and have source "inferred":
+    when a table has a composite primary key, and another table holds a column
+    for every key column (same name minus table prefix, same type), the other
+    table joins many:1 to the key table. A table with declared foreign keys
+    gets no composite inference. A partial overlap is not a join.
+    """
+    schema = schema or read_schema(db)
+    out = [(c, p, (cc,), (pc,), src) for c, p, cc, pc, src in find_relations(db, schema)]
+    for parent, pcols in schema.items():
+        pks = sorted((c for c in pcols if c["pk"]), key=lambda c: c["pk"])
+        ppre = table_prefix(pcols)
+        if len(pks) < 2 or not ppre:
+            continue
+        want = [(c["name"][len(ppre):], c["type"], c["name"]) for c in pks]
+        for child, ccols in schema.items():
+            cpre = table_prefix(ccols)
+            if child == parent or not cpre:
+                continue
+            if db.execute(f'PRAGMA foreign_key_list("{child}")').fetchall():
+                continue
+            have = {c["name"][len(cpre):]: c for c in ccols}
+            if all(s in have and have[s]["type"] == t for s, t, _ in want):
+                out.append((child, parent, tuple(have[s]["name"] for s, _, _ in want),
+                            tuple(n for _, _, n in want), "inferred"))
+    return out
+
+
+def join_text(child_cols, parent_cols):
+    """Condition text for one join: 'A = B' or 'A1+A2 = B1+B2'."""
+    return "+".join(child_cols) + " = " + "+".join(parent_cols)
+
+
 def _cells(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 

@@ -31,8 +31,11 @@ def build(db):
                     codes.append(f"| {v} | TODO |")
     joins = ["# Joins\n\nGenerated. Check each row. Cardinality is a guess.\n",
              "| From | To | Condition | Cardinality |", "|---|---|---|---|"]
-    for child, parent, cc, pc, _src in su.find_relations(db, schema):
-        joins.append(f"| {child} | {parent} | {cc} = {pc} | many to one |")
+    for child, parent, cc, pc, _src in su.infer_joins(db, schema):
+        if len(cc) == 1:
+            joins.append(f"| {child} | {parent} | {cc[0]} = {pc[0]} | many to one |")
+        else:
+            joins.append(f"| {child} | {parent} | {su.join_text(cc, pc)} (inferred) | many:1 |")
     return {"tables.md": "\n".join(tables) + "\n", "codes.md": "\n".join(codes) + "\n",
             "joins.md": "\n".join(joins) + "\n"}
 

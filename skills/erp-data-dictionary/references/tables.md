@@ -9,7 +9,7 @@ Item master. One row per item.
 | Column | Type | Meaning |
 |---|---|---|
 | IMITEM | TEXT | Item number. Primary key. Format DEMO-nnnn. |
-| IMDESC | TEXT | Item description. |
+| IMDESC | TEXT | Item description text. |
 | IMUOM | TEXT | Unit of measure. See codes. |
 | IMSTS | TEXT | Item status. See codes. |
 | IMCOST | INTEGER | Standard unit cost in cents. |
@@ -48,9 +48,9 @@ Sales order line. Primary key is ODORDN plus ODLINE.
 | ODORDN | TEXT | Order number. Joins to ORDHDR.OHORDN. |
 | ODLINE | INTEGER | Line number within the order. |
 | ODITEM | TEXT | Item number. Joins to ITMMST.IMITEM. |
-| ODQORD | INTEGER | Quantity ordered. |
+| ODQORD | INTEGER | Quantity ordered on the line. |
 | ODQSHP | INTEGER | Quantity shipped to date. |
-| ODQCAN | INTEGER | Quantity cancelled. |
+| ODQCAN | INTEGER | Quantity cancelled on the line. |
 | ODQBO | INTEGER | Legacy backorder quantity. Unreliable. See traps. |
 | ODSTS | TEXT | Line status. See codes. |
 | ODPRC | INTEGER | Unit price in cents. |

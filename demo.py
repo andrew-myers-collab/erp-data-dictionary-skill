@@ -28,6 +28,14 @@ codes.append(step("Inventory availability (short items only)",
                   db, "--short-only"))
 codes.append(step("PO on-time receipt", skills / "po-on-time-receipt" / "scripts"
                   / "on_time_report.py", db))
+codes.append(step("Backorder report with allocation across lines (ALLOC column)",
+                  skills / "open-backorder-report" / "scripts" / "backorder_report.py", db,
+                  "--allocate"))
+base = root / "data" / "demo_baseline.json"
+codes.append(step("Drift lint: save a code baseline, then compare with it",
+                  root / "src" / "drift_lint.py", db, "--write-baseline", base))
+codes.append(step("", root / "src" / "drift_lint.py", db, "--baseline", base))
+base.unlink()
 codes.append(step("Evals: reference answers", root / "evals" / "run_evals.py", db,
                   root / "evals" / "reference_answers.json"))
 print("\n=== Evals: naive answers (some are wrong on purpose, exit 1 is expected) ===", flush=True)

@@ -103,7 +103,7 @@ class DriftLintTests(Base):
         refs = self.copy_refs("refs_order")
         f = refs / "tables.md"
         t = f.read_text(encoding="utf-8")
-        a = "| IMDESC | TEXT | Item description. |\n"
+        a = "| IMDESC | TEXT | Item description text. |\n"
         b = "| IMUOM | TEXT | Unit of measure. See codes. |\n"
         f.write_text(t.replace(a + b, b + a), encoding="utf-8")
         found = drift_lint.lint(self.ro(self.db_path), refs)

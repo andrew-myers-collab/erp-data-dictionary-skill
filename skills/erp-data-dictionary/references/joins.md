@@ -8,6 +8,7 @@
 | PODTL | POHDR | PDPON = PHPON | many to one |
 | PODTL | ITMMST | PDITEM = IMITEM | many to one |
 | PORCPT | POHDR | PRPON = PHPON | many to one |
+| PORCPT | PODTL | PRPON+PRLINE = PDPON+PDLINE | many:1 |
 | ORDDTL | INVBAL | ODITEM = IBITEM | many to many through the item |
 | ORDDTL | PODTL | ODITEM = PDITEM | many to many through the item |
 
