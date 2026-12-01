@@ -4,7 +4,10 @@ A line is a backorder when its header is an open standard order, the line
 is O/P/B, open qty > 0, and the request date is on or before the as-of date.
 Open qty = ODQORD - ODQSHP - ODQCAN.  Money is integer cents until print.
 
-Usage: py -3 backorder_report.py DB [--as-of YYYYMMDD] [--csv OUT.csv]
+--allocate adds an ALLOC column. It gives each item's stock to its open
+lines in due date, order, line order (YES, PART, NO). Default output is unchanged.
+
+Usage: py -3 backorder_report.py DB [--as-of YYYYMMDD] [--csv OUT.csv] [--allocate]
 Exit code 0 = reconciled, 1 = reconciliation failed.
 """
 import argparse
@@ -77,7 +80,30 @@ def classify_all(db, asof):
     return counts
 
 
-def run(db_path, asof, csv_path=None):
+def allocate(rows):
+    """Give each item's stock to its lines in row order.
+
+    Returns (flags, given): one YES/PART/NO per row and the quantity given to
+    each row. Rows must already be in due date, order, line order.
+    """
+    left, flags, given = {}, [], []
+    for r in rows:
+        stock = left.setdefault(r[3], max(r[10], 0))
+        if r[8] <= stock:
+            flags.append("YES")
+            take = r[8]
+        elif stock > 0:
+            flags.append("PART")
+            take = stock
+        else:
+            flags.append("NO")
+            take = 0
+        left[r[3]] = stock - take
+        given.append(take)
+    return flags, given
+
+
+def run(db_path, asof, csv_path=None, alloc=False):
     db = sqlite3.connect(db_path)
     rows = db.execute(REPORT_SQL, {"asof": asof}).fetchall()
     n_chk, qty_chk, cents_chk = db.execute(CHECK_SQL, {"asof": asof}).fetchone()
@@ -96,14 +122,31 @@ def run(db_path, asof, csv_path=None):
         ("included rows in exclusion tally", reasons.get("INCLUDED", 0),
          len(rows)),
     ]
+    if alloc:
+        flags, given = allocate(rows)
+        per_item = {}
+        for r, g in zip(rows, given):
+            per_item[r[3]] = per_item.get(r[3], 0) + g
+        stock = {r[3]: max(r[10], 0) for r in rows}
+        demand = {}
+        for r in rows:
+            demand[r[3]] = demand.get(r[3], 0) + r[8]
+        over = sum(1 for i, g in per_item.items() if g > stock[i])
+        checks += [
+            ("items allocated above stock", over, 0),
+            ("allocated qty vs sum of min(stock, demand) per item", sum(given),
+             sum(min(stock[i], demand[i]) for i in stock)),
+        ]
 
     print(f"Open backorder report | as-of {asof} | source {Path(db_path).name}")
     print(f"{'ORDER':<9}{'LN':>3} {'ITEM':<10}{'ST':<3}{'DUE':<9}"
-          f"{'OPEN':>6}{'VALUE':>11}{'AVAIL':>7}{'INBND':>7} {'NEXT PO':<9} FILL")
-    for r in rows:
+          f"{'OPEN':>6}{'VALUE':>11}{'AVAIL':>7}{'INBND':>7} {'NEXT PO':<9} FILL"
+          + ("  ALLOC" if alloc else ""))
+    for n, r in enumerate(rows):
         fill = "YES" if r[10] >= r[8] else ("PART" if r[10] > 0 else "NO")
+        tail = f"{fill:<4}  {flags[n]}" if alloc else fill
         print(f"{r[0]:<9}{r[1]:>3} {r[3]:<10}{r[6]:<3}{r[7]:<9}{r[8]:>6}"
-              f"{r[9] / 100:>11,.2f}{r[10]:>7}{r[11]:>7} {r[12] or '-':<9} {fill}")
+              f"{r[9] / 100:>11,.2f}{r[10]:>7}{r[11]:>7} {r[12] or '-':<9} {tail}")
     print(f"\nTotals: {len(rows)} lines, open qty {qty}, "
           f"open value {cents / 100:,.2f}")
     print("\nExcluded or included, all ORDDTL rows:")
@@ -133,5 +176,7 @@ if __name__ == "__main__":
     ap.add_argument("--as-of", type=int, default=20260315,
                     help="YYYYMMDD cut-off (default fixed for the demo)")
     ap.add_argument("--csv")
+    ap.add_argument("--allocate", action="store_true",
+                    help="add ALLOC: share item stock across lines in due date order")
     a = ap.parse_args()
-    sys.exit(0 if run(a.db, a.as_of, a.csv) else 1)
+    sys.exit(0 if run(a.db, a.as_of, a.csv, a.allocate) else 1)
