@@ -41,6 +41,7 @@ what a column or code means. If it is not in these files, say so and ask.
 - `open-backorder-report`: list open backordered order lines and reconcile the totals.
 - `inventory-availability`: on hand, allocated, hold and available stock per item, with inbound purchase orders.
 - `po-on-time-receipt`: on-time receipt rate per vendor from PORCPT delivery dates.
+- `inventory-aging`: days since the last receipt per item, in buckets, with on hand per unit of measure.
 
 The test suite (`tests/test_dictionary.py`) compares these files to the real schema.
 Run it after any schema change.

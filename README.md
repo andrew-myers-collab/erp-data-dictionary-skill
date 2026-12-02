@@ -19,7 +19,8 @@ py -3 -m unittest discover -s tests            # run the tests
 ```
 
 The demo builds a synthetic SQLite database, then runs the open backorder
-report, the drift linter, two more task skills and the evaluation runner.
+report, the drift linter, three more task skills, the skill linter and the
+evaluation runner.
 
 ## Sample output
 
@@ -43,14 +44,17 @@ Reconciliation:
 - `src/make_db.py`: builds the synthetic database (7 tables, fixed random seed).
 - `src/schema_util.py`: shared schema reader and dictionary parser.
 - `src/drift_lint.py`: drift linter CLI.
+- `src/skill_lint.py`: skill folder linter (`SKILL.md` rules).
 - `src/gen_dictionary.py`: dictionary skeleton generator.
 - `src/make_erd.py`: Mermaid diagram generator. Output is `docs/erd.md`.
 - `tests/test_round1.py`: tests for composite joins, `--allocate`, the baseline check and the meaning checks.
+- `tests/test_round2.py`: tests for the 30-question eval set, the eval report, `inventory-aging` and the skill linter.
+- `tests/eval_helper.py`: computes expected eval rows from the reference SQL.
 - `tests/golden/`: saved default backorder output, to prove the default did not change.
 - `skills/erp-data-dictionary/`: the dictionary skill. `SKILL.md` plus `references/` (tables, codes, joins, traps).
-- `skills/open-backorder-report/`, `skills/inventory-availability/`, `skills/po-on-time-receipt/`: task skills, each with a `scripts/` report.
-- `evals/`: 15 questions with expected rows, `run_evals.py`, reference and naive answer files.
-- `tests/`: `test_dictionary.py` (dictionary vs schema, backorder report), `test_features.py` (linter, generator, ERD, task skills, evals) and `test_round1.py` (see below).
+- `skills/open-backorder-report/`, `skills/inventory-availability/`, `skills/po-on-time-receipt/`, `skills/inventory-aging/`: task skills, each with a `scripts/` report.
+- `evals/`: 30 questions with expected rows, `run_evals.py`, reference and naive answer files.
+- `tests/`: `test_dictionary.py` (dictionary vs schema, backorder report), `test_features.py` (linter, generator, ERD, task skills, evals), `test_round1.py` and `test_round2.py` (see below).
 - `demo.py`: one-command demo.
 
 ## Drift linter
@@ -122,6 +126,7 @@ database and checks that it matches the hand-written structure.
 | `open-backorder-report` | `backorder_report.py` | 6 (8 with `--allocate`) |
 | `inventory-availability` | `availability_report.py` | 7 |
 | `po-on-time-receipt` | `on_time_report.py` | 6 |
+| `inventory-aging` | `aging_report.py` | 6 |
 
 `po-on-time-receipt` needed delivery dates. The original schema had none, so
 this release adds one table, `PORCPT` (one row per delivery). Existing tables
@@ -151,22 +156,82 @@ item. Without the flag the output is byte-identical to before.
 py -3 skills/open-backorder-report/scripts/backorder_report.py data/erp_demo.db --allocate
 ```
 
+### Inventory aging
+
+`skills/inventory-aging/` buckets each item by the days from its last purchase
+order receipt to the as-of date: 0-30, 31-60, 61-90, 90+ (91 days or more) and
+`NO RECEIPT`. PORCPT has no item column, so the report joins it to PODTL on the
+order and line. Receipts after the as-of date do not count. On hand is shown per
+unit of measure (EA and BX are never added). Every item gets one bucket, and six
+checks compare the totals and the bucket counts with a second query that does
+the day maths in SQL. The default as-of date is `20260430`. Exit code: 0
+reconciled, 1 a check failed, 2 bad input.
+
+```
+py -3 skills/inventory-aging/scripts/aging_report.py data/erp_demo.db [--as-of YYYYMMDD] [--csv OUT.csv]
+```
+
+```
+BUCKET       ITEMS    ONHAND BX    ONHAND EA
+0-30             4            5            0
+31-60            4            0          230
+61-90            3            0          155
+90+              0            0            0
+NO RECEIPT      19          365          515
+```
+
+The age is time since the last receipt, not the age of the stock. This database
+records no other way for stock to arrive.
+
+## Skill lint
+
+```
+py -3 src/skill_lint.py [SKILLS_DIR]
+```
+
+Checks every folder under `skills/` (or `SKILLS_DIR`): `SKILL.md` exists, `name`
+equals the folder name in lowercase letters, digits and hyphens, `description`
+is not empty and has at most 1024 characters, the file has at most 500 lines,
+and every linked file exists. A link is a markdown link to a relative path, or
+an inline code span that starts with `references/`, `scripts/` or `assets/`.
+Fenced code blocks are skipped. Exit code: 0 clean, 1 findings, 2 bad input.
+
+```
+  [ERROR] BROKEN_LINK        demo-skill: references/guide.md is linked but does not exist
+1 skill(s) checked, 1 finding(s)
+```
+
 ## Evaluation set
 
-`evals/questions.json` holds 15 business questions with expected result rows.
-Some target known traps (quotes, closed headers with open lines, split
-warehouse rows, ODQBO, PO receipt dates). An answer file maps question ids to
-one SELECT each.
+`evals/questions.json` holds 30 business questions with expected result rows.
+Each has a category: `join`, `status`, `units`, `dates` or `trap`. Some target
+known traps (quotes, closed headers with open lines, split warehouse rows,
+ODQBO, PO receipt dates, join fan-out, mixed units). An answer file maps question
+ids to one SELECT each.
 
 ```
-py -3 evals/run_evals.py data/erp_demo.db evals/reference_answers.json   # 15/15
-py -3 evals/run_evals.py data/erp_demo.db evals/naive_answers.json       # 9/15
+py -3 evals/run_evals.py data/erp_demo.db evals/reference_answers.json   # 30/30
+py -3 evals/run_evals.py data/erp_demo.db evals/naive_answers.json       # 9/30
+py -3 evals/run_evals.py data/erp_demo.db evals/reference_answers.json --category trap   # 9/9
+py -3 evals/run_evals.py data/erp_demo.db evals/reference_answers.json --list-categories
+py -3 evals/run_evals.py data/erp_demo.db evals/naive_answers.json --report report.json
 ```
+
+`--category NAME` scores one category. `--report FILE` writes JSON with, per
+question, the pass flag, the reason, the category, whether row order counts, the
+row counts of the answer and of the expected rows, and `first_diff`: the first
+row position where they differ (`index`, `got`, `expected`; a missing row is
+`null`). A missing or failing answer has `null` row counts and no diff. The
+`--json` output on stdout is unchanged.
+
+The expected rows of Q16 to Q30 were computed from the reference SQL by
+`tests/eval_helper.py` (`py -3 tests/eval_helper.py --fill` fills new
+questions), and a test checks that all 30 still match.
 
 The runner opens the database read-only, rejects anything that is not one
 SELECT, compares numbers by value and ignores row order unless a question is
 marked ordered. A missing or failing answer scores zero. The expected rows
-were computed once from the reference SQL. Q04 to Q06 and Q14 also match the
+came from the reference SQL. Q04 to Q06 and Q14 also match the
 report scripts, and a test checks that.
 
 ## Entity relationship diagram
@@ -209,9 +274,14 @@ differs from the joins in `joins.md`.
 - The linter checks structure and codes. The meaning checks catch only short,
   placeholder or duplicate text. `CODE_MOVED` is a hint from shares and ranges,
   not proof that a meaning changed, and it needs a saved baseline.
-- The eval questions are small and test SQL results only. They do not test
+- The eval questions are small and test SQL results only. The naive file answers
+  some questions wrongly and leaves others empty, so its 9/30 score is not a
+  measure of any real model. They do not test
   whether a model loads the skill. Expected rows come from this repo's seeded
   data, so a Python version that changes `random` output would need new values.
+- Aging uses the last PORCPT receipt only. It does not know the age of the stock on
+  hand, and it has no cost or value. The skill linter checks file rules and links,
+  not whether a description makes a model load the skill.
 - Skill loading (the name and description trigger) was not tested in a live
   Claude session. Only the frontmatter format is checked.
 
