@@ -117,7 +117,7 @@ class DictionaryTests(unittest.TestCase):
 class SkillFileTests(unittest.TestCase):
     def test_skill_frontmatter_valid(self):
         dirs = [d for d in (ROOT / "skills").iterdir() if d.is_dir()]
-        self.assertEqual(len(dirs), 4)
+        self.assertEqual(len(dirs), 5)
         for d in dirs:
             text = (d / "SKILL.md").read_text(encoding="utf-8")
             m = re.match(r"---\n(.*?)\n---\n", text, re.S)

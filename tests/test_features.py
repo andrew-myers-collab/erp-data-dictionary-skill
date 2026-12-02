@@ -356,10 +356,10 @@ class EvalTests(Base):
     def answers(self, name):
         return json.loads((EVALS / name).read_text(encoding="utf-8"))
 
-    def test_fifteen_unique_questions_with_expected_rows(self):
+    def test_thirty_unique_questions_with_expected_rows(self):
         qs = json.loads((EVALS / "questions.json").read_text(encoding="utf-8"))["questions"]
-        self.assertEqual(len(qs), 15)
-        self.assertEqual(len({q["id"] for q in qs}), 15)
+        self.assertEqual(len(qs), 30)
+        self.assertEqual(len({q["id"] for q in qs}), 30)
         for q in qs:
             self.assertTrue(q["question"] and q["expected"], q["id"])
 
@@ -370,7 +370,10 @@ class EvalTests(Base):
     def test_naive_answers_fail_where_expected(self):
         res = run_evals.run(self.db_path, self.answers("naive_answers.json"))
         failed = {r["id"] for r in res if not r["passed"]}
-        self.assertEqual(failed, {"Q02", "Q03", "Q05", "Q07", "Q09", "Q13"})
+        # Round 1 questions (Q01 to Q15) keep the same failures. The naive file
+        # has no answer, or a wrong one, for every question from Q16 on.
+        self.assertEqual({i for i in failed if int(i[1:]) <= 15},
+                         {"Q02", "Q03", "Q05", "Q07", "Q09", "Q13"})
 
     def test_expected_values_agree_with_report_scripts(self):
         out = py(ROOT / "skills" / "open-backorder-report" / "scripts" / "backorder_report.py",
@@ -410,10 +413,10 @@ class EvalTests(Base):
         ref, naive = EVALS / "reference_answers.json", EVALS / "naive_answers.json"
         r = py(EVALS / "run_evals.py", self.db_path, ref)
         self.assertEqual(r.returncode, 0)
-        self.assertIn("Score: 15/15", r.stdout)
+        self.assertIn("Score: 30/30", r.stdout)
         r = py(EVALS / "run_evals.py", self.db_path, naive)
         self.assertEqual(r.returncode, 1)
-        self.assertIn("Score: 9/15", r.stdout)
+        self.assertIn("Score: 9/30", r.stdout)
         self.assertEqual(py(EVALS / "run_evals.py", self.db_path, self.tmp / "x.json").returncode, 2)
 
 

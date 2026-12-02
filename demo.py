@@ -28,6 +28,9 @@ codes.append(step("Inventory availability (short items only)",
                   db, "--short-only"))
 codes.append(step("PO on-time receipt", skills / "po-on-time-receipt" / "scripts"
                   / "on_time_report.py", db))
+codes.append(step("Inventory aging (days since last receipt)", skills / "inventory-aging" / "scripts"
+                  / "aging_report.py", db))
+codes.append(step("Skill lint: check every SKILL.md", root / "src" / "skill_lint.py"))
 codes.append(step("Backorder report with allocation across lines (ALLOC column)",
                   skills / "open-backorder-report" / "scripts" / "backorder_report.py", db,
                   "--allocate"))
@@ -38,6 +41,8 @@ codes.append(step("", root / "src" / "drift_lint.py", db, "--baseline", base))
 base.unlink()
 codes.append(step("Evals: reference answers", root / "evals" / "run_evals.py", db,
                   root / "evals" / "reference_answers.json"))
+codes.append(step("Evals: reference answers, trap questions only", root / "evals" / "run_evals.py", db,
+                  root / "evals" / "reference_answers.json", "--category", "trap"))
 print("\n=== Evals: naive answers (some are wrong on purpose, exit 1 is expected) ===", flush=True)
 subprocess.run([sys.executable, str(root / "evals" / "run_evals.py"), str(db),
                 str(root / "evals" / "naive_answers.json")])
