@@ -286,3 +286,7 @@ differs from the joins in `joins.md`.
   Claude session. Only the frontmatter format is checked.
 
 All data is synthetic. Names, items, customers and numbers are invented.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
